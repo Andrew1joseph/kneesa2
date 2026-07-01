@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0a1a">
+  <title>TruthLens — لوحة التحكم</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>
+</head>
+<body>
+  <div id="app">
+    <div class="bg-animation">
+      <div class="bg-orb"></div>
+      <div class="bg-orb"></div>
+      <div class="bg-orb"></div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <div class="admin-container">
+      <header class="admin-header glass">
+        <div class="admin-header-right">
+          <h1 class="admin-title">🔮 لوحة تحكم TruthLens</h1>
+          <p class="admin-subtitle">التحكم في اللعبة</p>
+        </div>
+        <div class="admin-header-left">
+          <div class="admin-status">
+            <span class="status-dot"></span>
+            <span id="connectionStatus">متصل</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="admin-tabs">
+        <button class="admin-tab active" data-tab="control" onclick="switchTab('control')">🎮 التحكم</button>
+        <button class="admin-tab" data-tab="questions" onclick="switchTab('questions')">📝 الأسئلة</button>
+        <button class="admin-tab" data-tab="players" onclick="switchTab('players')">👥 اللاعبون</button>
+        <button class="admin-tab" data-tab="qr" onclick="switchTab('qr')">📱 رمز QR</button>
+      </div>
+
+      <!-- CONTROL TAB -->
+      <div class="admin-panel active" id="panel-control">
+        <div class="admin-grid">
+          <div class="admin-card glass">
+            <h3 class="card-title">حالة اللعبة</h3>
+            <div class="card-body">
+              <div class="state-indicator" id="gameStateIndicator">
+                <span class="state-dot idle"></span>
+                <span id="gameStateText">لم تبدأ بعد</span>
+              </div>
+              <div class="card-stats mt-2">
+                <div class="card-stat">
+                  <span class="card-stat-value" id="totalQuestionsCount">0</span>
+                  <span class="card-stat-label">أسئلة</span>
+                </div>
+                <div class="card-stat">
+                  <span class="card-stat-value" id="connectedPlayersCount">0</span>
+                  <span class="card-stat-label">لاعبون</span>
+                </div>
+                <div class="card-stat">
+                  <span class="card-stat-value" id="currentQuestionNum">-</span>
+                  <span class="card-stat-label">السؤال الحالي</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-card glass">
+            <h3 class="card-title">أدوات التحكم</h3>
+            <div class="card-body flex flex-col gap-2">
+              <button class="btn btn-accent btn-block" id="startGameBtn" onclick="startGame()">▶ ابدأ اللعبة</button>
+              <button class="btn btn-outline btn-block" id="endQuestionBtn" onclick="endQuestion()" disabled>⏹ أنهِ السؤال مبكرًا</button>
+              <button class="btn btn-danger btn-block" id="resetGameBtn" onclick="resetGame()">🔄 إعادة تعيين</button>
+            </div>
+          </div>
+
+          <!-- Cheat Warnings Panel -->
+          <div class="admin-card glass">
+            <h3 class="card-title">⚠️ تنبيهات الغش</h3>
+            <div class="card-body">
+              <div id="cheatWarningsList" class="cheat-warnings-list">
+                <p class="text-muted text-center">لا توجد تنبيهات حتى الآن</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-card glass w-full">
+            <h3 class="card-title">🏆 لوحة المتصدرين المباشرة</h3>
+            <div class="card-body">
+              <div id="adminLeaderboard" class="admin-leaderboard">
+                <p class="text-muted text-center">لا يوجد لاعبون حتى الآن</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUESTIONS TAB -->
+      <div class="admin-panel" id="panel-questions">
+        <div class="admin-card glass w-full">
+          <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+            <h3 class="card-title" style="margin-bottom:0;">الأسئلة (<span id="questionCountLabel">0</span>)</h3>
+            <button class="btn btn-accent btn-small" onclick="showAddForm()">+ إضافة سؤال</button>
+          </div>
+
+          <!-- Add/Edit Form -->
+          <div id="questionForm" style="display:none;" class="question-form glass mb-3">
+            <h4 id="formTitle" class="mb-2">إضافة سؤال جديد</h4>
+            <input type="hidden" id="editQuestionId" value="">
+            <div class="form-group">
+              <label>النوع</label>
+              <select class="input-field" id="qType" onchange="updateFormFields()">
+                <option value="multiple-choice">اختيار من متعدد</option>
+                <option value="true-false">ص أم خطأ</option>
+                <option value="fill-blank">أكمل الفراغ</option>
+                <option value="matching">تطابق</option>
+                <option value="ordering">رتِّب</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>التصنيف</label>
+              <input class="input-field" id="qCategory" placeholder="مثال: الهوية في المسيح">
+            </div>
+            <div class="form-group">
+              <label>نص السؤال</label>
+              <textarea class="input-field" id="qText" rows="3" placeholder="أدخل السؤال..."></textarea>
+            </div>
+
+            <!-- MC Fields -->
+            <div id="mcFields">
+              <div class="form-group">
+                <label>الخيار أ</label>
+                <input class="input-field mc-option" data-idx="0" placeholder="الخيار أ">
+              </div>
+              <div class="form-group">
+                <label>الخيار ب</label>
+                <input class="input-field mc-option" data-idx="1" placeholder="الخيار ب">
+              </div>
+              <div class="form-group">
+                <label>الخيار ج</label>
+                <input class="input-field mc-option" data-idx="2" placeholder="الخيار ج">
+              </div>
+              <div class="form-group">
+                <label>الخيار د</label>
+                <input class="input-field mc-option" data-idx="3" placeholder="الخيار د">
+              </div>
+              <div class="form-group">
+                <label>الإجابة الصحيحة (0=أ، 1=ب، 2=ج، 3=د)</label>
+                <select class="input-field" id="mcCorrect">
+                  <option value="0">أ</option>
+                  <option value="1">ب</option>
+                  <option value="2">ج</option>
+                  <option value="3">د</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- T/F Fields -->
+            <div id="tfFields" style="display:none;">
+              <div class="form-group">
+                <label>الإجابة الصحيحة</label>
+                <select class="input-field" id="tfCorrect">
+                  <option value="true">صحيح</option>
+                  <option value="false">خطأ</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Fill Blank Fields -->
+            <div id="fbFields" style="display:none;">
+              <div class="form-group">
+                <label>الإجابة الصحيحة</label>
+                <input class="input-field" id="fbCorrect" placeholder="الإجابة الرئيسية">
+              </div>
+              <div class="form-group">
+                <label>بدائل مقبولة (مفصولة بفاصلة)</label>
+                <input class="input-field" id="fbAlternatives" placeholder="بديل1، بديل2، بديل3">
+              </div>
+            </div>
+
+            <!-- Matching Fields -->
+            <div id="matchFields" style="display:none;">
+              <div class="form-group">
+                <label>أزواج التطابق (يسار | يمين في كل سطر)</label>
+                <textarea class="input-field" id="matchPairs" rows="5" placeholder="أنا وحيد | الله لا يتركك أبداً (عب 13:5)&#10;أنا لست كافياً | قوة الله كاملة في الضعف (2 كو 12:9)"></textarea>
+              </div>
+            </div>
+
+            <!-- Ordering Fields -->
+            <div id="orderFields" style="display:none;">
+              <div class="form-group">
+                <label>العناصر بالترتيب الصحيح (عنصر في كل سطر)</label>
+                <textarea class="input-field" id="orderItems" rows="5" placeholder="الخطوة الأولى&#10;الخطوة الثانية&#10;الخطوة الثالثة"></textarea>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>الشرح</label>
+              <textarea class="input-field" id="qExplanation" rows="2" placeholder="اشرح الإجابة الصحيحة..."></textarea>
+            </div>
+
+            <div class="flex gap-2 mt-2">
+              <button class="btn btn-accent" onclick="saveQuestion()">حفظ السؤال</button>
+              <button class="btn btn-outline" onclick="cancelForm()">إلغاء</button>
+            </div>
+          </div>
+
+          <!-- Questions List -->
+          <div id="questionsList" class="questions-list"></div>
+        </div>
+      </div>
+
+      <!-- PLAYERS TAB -->
+      <div class="admin-panel" id="panel-players">
+        <div class="admin-card glass w-full">
+          <h3 class="card-title">اللاعبون المتصلون (<span id="playerCountLabel">0</span>)</h3>
+          <div class="card-body">
+            <div id="playersList" class="players-list">
+              <p class="text-muted text-center">لا يوجد لاعبون متصلون</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QR CODE TAB -->
+      <div class="admin-panel" id="panel-qr">
+        <div class="admin-card glass text-center">
+          <h3 class="card-title">📱 رمز الانضمام</h3>
+          <div class="card-body flex flex-col items-center">
+            <p class="text-secondary mb-3">يمكن للاعبين مسح هذا الرمز للانضمام إلى اللعبة</p>
+            <div class="qr-wrapper glass" id="qrWrapper">
+              <img id="qrImage" alt="رمز QR" style="display:none; border-radius:12px;">
+              <p id="qrLoading">جارٍ إنشاء رمز QR...</p>
+            </div>
+            <p class="text-accent mt-3" id="qrUrl" style="font-weight:600;"></p>
+            <button class="btn btn-outline mt-2" onclick="refreshQR()">🔄 تحديث رمز QR</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
